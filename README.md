@@ -55,6 +55,7 @@ cross-validation and tuned with randomized search on F1 of the at-risk class; th
 | Jason Lloyd Mijares | Application development; technical report | Streamlit app implementation (form, validation, prediction, explanations, CSV batch upload); IMRaD technical report. | 20%|
 | Gabriel Benedicto | Presentation and documentation | Presentation slides and supporting project documents. | 15% |
 
+*P.S. Commit 0b8f2ef was made by Kenneth Celestra on his own computer. It appears under Josue Miguel's name and email because the repository folder was copied from Josue's machine, including its local git config, which overrides Kenneth's global settings. The contents of the commit are unchanged.*
 
 ## Data source
 
