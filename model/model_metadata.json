@@ -252,9 +252,9 @@
     "shs_strand": 0.0
   },
   "versions": {
-    "python": "3.13.18",
+    "python": "3.14.8",
     "scikit-learn": "1.9.1",
-    "pandas": "3.0.5",
+    "pandas": "3.0.6",
     "numpy": "2.5.3",
     "joblib": "1.6.0"
   },

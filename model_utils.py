@@ -5,6 +5,7 @@ Kept free of any Streamlit code so it can be tested on its own.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import joblib
@@ -201,3 +202,126 @@ def plain_language(result: dict) -> str:
         head += (f" In the training data, about {b['at_risk_rate']:.0%} of students with scores between "
                  f"{b['low']:.1f} and {b['high']:.1f} were actually at risk.")
     return head
+
+
+# --------------------------------------------------------------------------- batch (CSV) prediction
+MAX_BATCH_ROWS = 2000
+_ID_COLUMNS = ("student_id", "id", "name")
+
+
+def template_csv(meta: dict) -> str:
+    """A small example file the user can download, fill in and upload again."""
+    cols = ["student_id"] + list(meta["feature_columns"])
+    rows = [
+        {"student_id": "EXAMPLE-1", "program": "BSIT", "year_level": 2, "shs_strand": "STEM", "shs_gwa": 85,
+         "attendance_rate": 60, "weekly_study_hours": 5, "works_part_time": "Yes", "commute_minutes": 90,
+         "internet_access": "Mobile Data", "monthly_family_income": "Below 10k", "lms_logins_per_week": 6,
+         "avg_quiz_score": 62, "scholarship": "No"},
+        {"student_id": "EXAMPLE-2", "program": "BSCS", "year_level": 2, "shs_strand": "STEM", "shs_gwa": 92,
+         "attendance_rate": 97, "weekly_study_hours": "", "works_part_time": "No", "commute_minutes": "",
+         "internet_access": "", "monthly_family_income": "Above 80k", "lms_logins_per_week": 18,
+         "avg_quiz_score": 92, "scholarship": "Yes"},
+    ]
+    return pd.DataFrame(rows, columns=cols).to_csv(index=False)
+
+
+def _clean_cell(value):
+    return None if (isinstance(value, float) and np.isnan(value)) else value
+
+
+def _canonical(value, options):
+    """Accept different capitalisation and dash styles (for example 'bsit', '10k–20k')."""
+    if isinstance(value, str):
+        v = value.strip().replace("\u2013", "-").replace("\u2014", "-")
+        for opt in options:
+            if v.lower() == opt.lower():
+                return opt
+        return v
+    return value
+
+
+def _safe_cell(value):
+    """Stop spreadsheet programs from running a cell that starts with =, +, - or @ when the results file is opened."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
+
+
+def predict_batch(pipe, meta: dict, df: pd.DataFrame) -> dict:
+    """Score many students at once.
+
+    Returns a dict with: `results` (DataFrame sorted by score, or None), `skipped` (rows with problems and the reason),
+    `missing_columns`, `ignored_columns`, `error` (a user-safe message or None) and `n_rows`.
+    Each row goes through the same validation as the single-student form, so the rules cannot drift apart.
+    """
+    out = {"results": None, "skipped": pd.DataFrame(columns=["Row", "Student", "Problem"]),
+           "missing_columns": [], "ignored_columns": [], "error": None, "n_rows": int(len(df))}
+    d = df.copy()
+    d.columns = [re.sub(r"[\s\-]+", "_", str(c).strip().lower()) for c in d.columns]
+    cols = list(meta["feature_columns"])
+    missing = [c for c in REQUIRED if c not in d.columns]
+    if missing:
+        out["missing_columns"] = missing
+        out["error"] = "The file is missing required columns: " + ", ".join(missing) + "."
+        return out
+    if len(d) == 0:
+        out["error"] = "The file has a header but no student rows."
+        return out
+    if len(d) > MAX_BATCH_ROWS:
+        out["error"] = f"The file has {len(d):,} rows. Please upload at most {MAX_BATCH_ROWS:,} students at a time."
+        return out
+    id_col = next((c for c in _ID_COLUMNS if c in d.columns), None)
+    out["ignored_columns"] = [c for c in d.columns if c not in cols and c != id_col]
+
+    valid_rows, meta_rows, skipped = [], [], []
+    for i, rec in enumerate(d.to_dict("records"), start=1):
+        raw = {c: _clean_cell(rec.get(c)) for c in cols}
+        for col, options in (("program", PROGRAMS), ("shs_strand", STRANDS),
+                             ("monthly_family_income", INCOME_BANDS), ("internet_access", INTERNET)):
+            raw[col] = _canonical(raw[col], options)
+        clean, errors, warnings = validate_inputs(raw, meta)
+        who = "" if id_col is None else str(_clean_cell(rec.get(id_col)) or "")
+        if errors:
+            skipped.append({"Row": i, "Student": _safe_cell(who), "Problem": " ".join(errors)})
+            continue
+        valid_rows.append({c: clean.get(c, np.nan) for c in cols})
+        meta_rows.append({"Row": i, "Student": _safe_cell(who), "outside": bool(warnings)})
+    if skipped:
+        out["skipped"] = pd.DataFrame(skipped)
+    if not valid_rows:
+        out["error"] = "None of the rows could be scored. See the problems listed below."
+        return out
+
+    frame = pd.DataFrame(valid_rows, columns=cols)
+    frame["internet_access"] = frame["internet_access"].astype(object)
+    score = pipe.predict_proba(frame)[:, 1]
+    ref = meta["reference_values"]
+    effects = {}
+    for c in cols:  # one pass per feature (not per student), so large files stay fast
+        alt = frame.copy()
+        alt[c] = ref[c]
+        if c == "internet_access":
+            alt[c] = alt[c].astype(object)
+        effects[c] = score - pipe.predict_proba(alt)[:, 1]
+    eff = pd.DataFrame(effects)
+    top_col = eff.abs().idxmax(axis=1)
+    threshold = meta["threshold"]
+    records = []
+    for k, (m, sc) in enumerate(zip(meta_rows, score)):
+        c = top_col.iloc[k]
+        e = float(eff.iloc[k][c])
+        factor = "No single factor stands out" if abs(e) < 0.005 else f"{LABELS[c]} ({'raises' if e > 0 else 'lowers'})"
+        band = score_band(float(sc), meta)
+        rec = {"Row": m["Row"]}
+        if id_col is not None:
+            rec["Student"] = m["Student"]
+        rec.update({
+            "Risk score": round(float(sc), 3),
+            "Alert": "Flagged" if sc >= threshold else "Not flagged",
+            "At risk in similar band": None if band is None else round(float(band["at_risk_rate"]), 3),
+            "Main factor": factor,
+            "Note": "Value outside the range the model learned from" if m["outside"] else "",
+        })
+        records.append(rec)
+    out["results"] = pd.DataFrame(records).sort_values("Risk score", ascending=False, kind="stable").reset_index(drop=True)
+    return out
