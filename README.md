@@ -3,7 +3,7 @@
 A machine-learning web app that flags college students who may be at academic risk, built for CS 105 final project.
 It predicts `at_risk` (0/1) from attendance, quiz scores, learning-system activity and background details.
 
-**Live app:**https://academic-risk-checker.streamlit.app &nbsp;·&nbsp; **Group:** Group One &nbsp;·&nbsp; BSIT - 4A (course code and section)_
+**Live app:** https://academic-risk-checker.streamlit.app &nbsp;·&nbsp; **Group:** Group One &nbsp;·&nbsp; BSIT - 4A (course code and section)_
 
 > **Educational use only.** The model is trained on a synthetic dataset (`S1_student_academic_risk.csv`, provided by the instructor).
 > Its results do not describe real students and must not be used for real academic decisions.
