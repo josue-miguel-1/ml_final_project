@@ -1,0 +1,263 @@
+{
+  "model_name": "Logistic Regression (tuned)",
+  "algorithm": "Logistic Regression (class_weight=balanced) inside a preprocessing pipeline",
+  "selected_by": "5-fold stratified CV F1 of the at-risk class on the training set, simplest model within one std of the best",
+  "threshold": 0.45,
+  "dataset": {
+    "name": "S1_student_academic_risk.csv (synthetic, course-provided)",
+    "rows": 2500,
+    "train_rows": 2000,
+    "test_rows": 500,
+    "at_risk_share": 0.3032
+  },
+  "feature_columns": [
+    "program",
+    "year_level",
+    "shs_strand",
+    "shs_gwa",
+    "attendance_rate",
+    "weekly_study_hours",
+    "works_part_time",
+    "commute_minutes",
+    "internet_access",
+    "monthly_family_income",
+    "lms_logins_per_week",
+    "avg_quiz_score",
+    "scholarship"
+  ],
+  "training_ranges": {
+    "year_level": [
+      1.0,
+      4.0
+    ],
+    "shs_gwa": [
+      76.4,
+      99.0
+    ],
+    "attendance_rate": [
+      40.0,
+      99.9
+    ],
+    "weekly_study_hours": [
+      0.4,
+      40.0
+    ],
+    "works_part_time": [
+      0.0,
+      1.0
+    ],
+    "commute_minutes": [
+      5.0,
+      180.0
+    ],
+    "lms_logins_per_week": [
+      0.0,
+      31.0
+    ],
+    "avg_quiz_score": [
+      40.5,
+      100.0
+    ],
+    "scholarship": [
+      0.0,
+      1.0
+    ]
+  },
+  "score_bands": [
+    {
+      "low": 0.0,
+      "high": 0.3,
+      "at_risk_rate": 0.028,
+      "n": 145
+    },
+    {
+      "low": 0.3,
+      "high": 0.4,
+      "at_risk_rate": 0.074,
+      "n": 471
+    },
+    {
+      "low": 0.4,
+      "high": 0.5,
+      "at_risk_rate": 0.246,
+      "n": 597
+    },
+    {
+      "low": 0.5,
+      "high": 0.6,
+      "at_risk_rate": 0.434,
+      "n": 452
+    },
+    {
+      "low": 0.6,
+      "high": 0.7,
+      "at_risk_rate": 0.607,
+      "n": 242
+    },
+    {
+      "low": 0.7,
+      "high": 1.0,
+      "at_risk_rate": 0.828,
+      "n": 93
+    }
+  ],
+  "reference_values": {
+    "program": "BSIT",
+    "year_level": 2.0,
+    "shs_strand": "STEM",
+    "shs_gwa": 88.1,
+    "attendance_rate": 89.0,
+    "weekly_study_hours": 8.7,
+    "works_part_time": 0.0,
+    "commute_minutes": 41.0,
+    "internet_access": "Mobile Data",
+    "monthly_family_income": "10k-20k",
+    "lms_logins_per_week": 14.0,
+    "avg_quiz_score": 77.5,
+    "scholarship": 0.0
+  },
+  "cv_results_tuned": {
+    "Logistic Regression (tuned)": {
+      "accuracy": [
+        0.7235,
+        0.0195
+      ],
+      "precision": [
+        0.5361,
+        0.0276
+      ],
+      "recall": [
+        0.693,
+        0.0262
+      ],
+      "f1": [
+        0.6034,
+        0.0095
+      ],
+      "roc_auc": [
+        0.7964,
+        0.0125
+      ]
+    },
+    "Random Forest (tuned)": {
+      "accuracy": [
+        0.7175,
+        0.0249
+      ],
+      "precision": [
+        0.5281,
+        0.0332
+      ],
+      "recall": [
+        0.6865,
+        0.0211
+      ],
+      "f1": [
+        0.5962,
+        0.0219
+      ],
+      "roc_auc": [
+        0.7784,
+        0.0128
+      ]
+    },
+    "Hist Gradient Boosting (tuned)": {
+      "accuracy": [
+        0.714,
+        0.0335
+      ],
+      "precision": [
+        0.5243,
+        0.0429
+      ],
+      "recall": [
+        0.698,
+        0.0223
+      ],
+      "f1": [
+        0.5978,
+        0.03
+      ],
+      "roc_auc": [
+        0.7813,
+        0.016
+      ]
+    },
+    "Soft-voting hybrid (tuned)": {
+      "accuracy": [
+        0.7225,
+        0.0272
+      ],
+      "precision": [
+        0.5344,
+        0.0358
+      ],
+      "recall": [
+        0.703,
+        0.0253
+      ],
+      "f1": [
+        0.6063,
+        0.0243
+      ],
+      "roc_auc": [
+        0.7888,
+        0.015
+      ]
+    }
+  },
+  "test_metrics_default_threshold": {
+    "threshold": 0.5,
+    "accuracy": 0.738,
+    "precision (at risk)": 0.5512,
+    "recall (at risk)": 0.7434,
+    "F1 (at risk)": 0.6331,
+    "precision (not at risk)": 0.8678,
+    "recall (not at risk)": 0.7356,
+    "F1 (not at risk)": 0.7963,
+    "precision (macro)": 0.7095,
+    "recall (macro)": 0.7395,
+    "F1 (macro)": 0.7147,
+    "ROC-AUC": 0.8283,
+    "PR-AUC (at risk)": 0.7167
+  },
+  "test_metrics_chosen_threshold": {
+    "threshold": 0.45,
+    "accuracy": 0.678,
+    "precision (at risk)": 0.4834,
+    "recall (at risk)": 0.8618,
+    "F1 (at risk)": 0.6194,
+    "precision (not at risk)": 0.9083,
+    "recall (not at risk)": 0.5977,
+    "F1 (not at risk)": 0.721,
+    "precision (macro)": 0.6958,
+    "recall (macro)": 0.7298,
+    "F1 (macro)": 0.6702,
+    "ROC-AUC": 0.8283,
+    "PR-AUC (at risk)": 0.7167
+  },
+  "permutation_importance": {
+    "attendance_rate": 0.1068,
+    "avg_quiz_score": 0.0785,
+    "monthly_family_income": 0.017,
+    "works_part_time": 0.015,
+    "lms_logins_per_week": 0.0147,
+    "commute_minutes": 0.009,
+    "weekly_study_hours": 0.009,
+    "internet_access": 0.0053,
+    "scholarship": 0.003,
+    "year_level": 0.0014,
+    "program": 0.001,
+    "shs_gwa": 0.0008,
+    "shs_strand": 0.0
+  },
+  "versions": {
+    "python": "3.13.18",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.5",
+    "numpy": "2.5.3",
+    "joblib": "1.6.0"
+  },
+  "trained_on": "2026-11-26",
+  "disclaimer": "Synthetic course data. Predictions are for educational purposes only and are not for real academic decisions."
+}
